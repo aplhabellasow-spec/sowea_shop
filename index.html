@@ -377,6 +377,8 @@
         `<div class="item"><span>${e.desc}</span><strong>${fmt(e.amount)}</strong></div>`
       ).join("");
     }
+    if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); }); }
+
     render();
   </script>
 </body>
