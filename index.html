@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ma Boutique</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --card-2:#0b1120; --text:#f8fafc; --muted:#94a3b8; --border:#334155; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); padding-bottom:84px; }
+    header { position:sticky; top:0; z-index:10; background:rgba(15,23,42,.95); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+    h1 { margin:0; font-size:1.15rem; }
+    .sub { color:var(--muted); font-size:.82rem; }
+    main { max-width:760px; margin:0 auto; padding:14px; display:grid; gap:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; display:grid; gap:10px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .kpi-label { color:var(--muted); font-size:.78rem; }
+    .kpi-val { font-size:1.15rem; font-weight:700; margin-top:4px; }
+    label { display:grid; gap:4px; font-size:.85rem; color:var(--muted); }
+    button, input, select { font:inherit; border-radius:8px; border:1px solid var(--border); padding:10px 12px; background:var(--card-2); color:var(--text); }
+    button { cursor:pointer; font-weight:600; }
+    button.primary { background:#052e16; border-color:var(--accent); }
+    .section { display:none; }
+    .section.active { display:grid; gap:12px; }
+    .item { display:flex; gap:10px; align-items:center; border-top:1px solid var(--border); padding-top:10px; }
+    .thumb { width:56px; height:56px; object-fit:cover; border-radius:8px; background:var(--card-2); border:1px solid var(--border); flex:0 0 56px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; }
+    nav { position:fixed; bottom:0; left:0; right:0; background:#0b1120; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); padding:6px; gap:4px; }
+    nav button { padding:10px 4px; font-size:.82rem; background:transparent; border-color:transparent; }
+    nav button.active { background:var(--card); border-color:var(--accent); color:var(--accent); }
+    pre { white-space:pre-wrap; background:var(--card-2); padding:10px; border-radius:8px; border:1px solid var(--border); font-size:.82rem; margin:0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Ma Boutique</h1>
+      <div class="sub" id="headerSummary">0 gagné • 0 restant</div>
+    </div>
+    <button class="primary" onclick="exportJSON()">Sauvegarde</button>
+  </header>
+
+  <main>
+    <section id="sec-home" class="section active">
+      <div class="grid-2">
+        <div class="card"><div class="kpi-label">Total gagné (automatique)</div><div class="kpi-val" id="kpiEarned">0</div></div>
+        <div class="card"><div class="kpi-label">Pièces vendues</div><div class="kpi-val" id="kpiSold">0</div></div>
+        <div class="card"><div class="kpi-label">Pièces restantes</div><div class="kpi-val" id="kpiLeft">0</div></div>
+        <div class="card"><div class="kpi-label">Produits actifs</div><div class="kpi-val" id="kpiProducts">0</div></div>
+      </div>
+      <div class="card">
+        <strong>Accès rapide</strong>
+        <div class="row">
+          <button class="primary" onclick="go('products')">+ Produit</button>
+          <button class="primary" onclick="go('sold')">+ Enregistrer une vente</button>
+          <button onclick="go('remaining')">Voir ce qui reste</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-products" class="section">
+      <div class="card">
+        <strong>Ajouter un produit</strong>
+        <label>Nom du produit <input id="pName" placeholder="Ex: Sac de riz, Chaussures..." /></label>
+        <div class="grid-2">
+          <label>Prix unitaire <input id="pPrice" type="number" min="0" step="any" placeholder="0" /></label>
+          <label>Quantité de départ <input id="pQty" type="number" min="0" step="1" value="50" /></label>
+        </div>
+        <label>Photo du produit <input id="pPhoto" type="file" accept="image/*" /></label>
+        <button class="primary" onclick="addProduct()">Enregistrer le produit</button>
+      </div>
+      <div class="card">
+        <strong>Catalogue</strong>
+        <div id="productList"></div>
+      </div>
+    </section>
+
+    <section id="sec-sold" class="section">
+      <div class="card">
+        <strong>Enregistrer une vente / livraison</strong>
+        <label>Produit vendu <select id="sProduct"></select></label>
+        <div class="grid-2">
+          <label>Quantité vendue <input id="sQty" type="number" min="1" step="1" value="1" /></label>
+          <label>Montant payé (laisser vide = auto) <input id="sPaid" type="number" min="0" step="any" placeholder="Auto" /></label>
+        </div>
+        <div class="grid-2">
+          <label>Acheteur <input id="sBuyer" placeholder="Nom de la personne" /></label>
+          <label>Quartier de livraison <input id="sArea" placeholder="Quartier / zone" /></label>
+        </div>
+        <button class="primary" onclick="addSale()">Valider la vente</button>
+      </div>
+      <div class="card">
+        <strong>Dernier reçu</strong>
+        <pre id="receiptBox">Aucune vente enregistrée.</pre>
+        <div class="row">
+          <button onclick="copyReceipt()">Copier</button>
+          <button class="primary" onclick="shareWhatsApp()">WhatsApp</button>
+        </div>
+      </div>
+      <div class="card">
+        <strong>Historique des ventes</strong>
+        <div id="saleList"></div>
+      </div>
+    </section>
+
+    <section id="sec-remaining" class="section">
+      <div class="card">
+        <strong>Compte rendu automatique (Ce qui reste)</strong>
+        <div id="remainingList"></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Total gagné cumulé</div>
+        <div class="kpi-val" id="remainingEarned">0</div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button data-tab="home" class="active" onclick="go('home')">Accueil</button>
+    <button data-tab="products" onclick="go('products')">Produits</button>
+    <button data-tab="sold" onclick="go('sold')">Vendu</button>
+    <button data-tab="remaining" onclick="go('remaining')">Ce qui reste</button>
+  </nav>
+
+  <script>
+    const KEY = "sowea_shop_v2_db";
+    let db = load();
+    let draftPhoto = "";
+
+    function load() {
+      try {
+        const d = JSON.parse(localStorage.getItem(KEY) || "{}");
+        return { products: d.products || [], sales: d.sales || [], lastReceipt: d.lastReceipt || "Aucune vente enregistrée." };
+      } catch {
+        return { products: [], sales: [], lastReceipt: "Aucune vente enregistrée." };
+      }
+    }
+    function save() { localStorage.setItem(KEY, JSON.stringify(db)); render(); }
+
+    document.getElementById("pPhoto").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) { draftPhoto = ""; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const max = 320;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          draftPhoto = canvas.toDataURL("image/jpeg", 0.72);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function go(tab) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("sec-" + tab).classList.add("active");
+      document.querySelector(`nav button[data-tab="${tab}"]`).classList.add("active");
+    }
+
+    function addProduct() {
+      const name = pName.value.trim();
+      const price = Number(pPrice.value) || 0;
+      const initialQty = Math.max(0, Number(pQty.value) || 0);
+      if (!name) return;
+      db.products.unshift({ id: Date.now(), name, price, initialQty, photo: draftPhoto });
+      pName.value = ""; pPrice.value = ""; pQty.value = "50"; pPhoto.value = ""; draftPhoto = "";
+      save();
+    }
+
+    function soldForProduct(productId) {
+      return db.sales.filter(s => s.productId === productId).reduce((sum, s) => sum + s.qty, 0);
+    }
+
+    function addSale() {
+      const productId = Number(sProduct.value);
+      const prod = db.products.find(p => p.id === productId);
+      if (!prod) return alert("Ajoute d'abord un produit.");
+      const qty = Math.max(1, Number(sQty.value) || 1);
+      const remainingBefore = Math.max(0, prod.initialQty - soldForProduct(productId));
+      if (qty > remainingBefore) return alert(`Stock insuffisant : il reste ${remainingBefore} pièce(s).`);
+
+      const defaultTotal = prod.price * qty;
+      const paid = sPaid.value.trim() === "" ? defaultTotal : (Number(sPaid.value) || 0);
+      const buyer = sBuyer.value.trim() || "Client";
+      const area = sArea.value.trim() || "Non précisé";
+      const date = new Date().toLocaleString("fr-FR");
+
+      db.sales.unshift({ id: Date.now(), productId, productName: prod.name, qty, paid, buyer, area, date });
+      db.lastReceipt = `Ma Boutique\nDate: ${date}\nProduit: ${prod.name} x${qty}\nAcheteur: ${buyer}\nQuartier: ${area}\nPayé: ${fmt(paid)}`;
+      sQty.value = "1"; sPaid.value = ""; sBuyer.value = ""; sArea.value = "";
+      save();
+    }
+
+    function fmt(n) { return (Number(n) || 0).toLocaleString("fr-FR"); }
+    function copyReceipt() { navigator.clipboard?.writeText(db.lastReceipt); alert("Reçu copié."); }
+    function shareWhatsApp() { window.open("https://wa.me/?text=" + encodeURIComponent(db.lastReceipt), "_blank"); }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ma-boutique-ventes.json";
+      a.click();
+    }
+
+    function render() {
+      const totalEarned = db.sales.reduce((sum, s) => sum + s.paid, 0);
+      const totalSold = db.sales.reduce((sum, s) => sum + s.qty, 0);
+      const rows = db.products.map(p => {
+        const sold = soldForProduct(p.id);
+        const left = Math.max(0, p.initialQty - sold);
+        return { ...p, sold, left };
+      });
+      const totalLeft = rows.reduce((sum, r) => sum + r.left, 0);
+
+      kpiEarned.textContent = fmt(totalEarned);
+      kpiSold.textContent = fmt(totalSold);
+      kpiLeft.textContent = fmt(totalLeft);
+      kpiProducts.textContent = fmt(rows.length);
+      remainingEarned.textContent = fmt(totalEarned);
+      headerSummary.textContent = `${fmt(totalEarned)} gagné • ${fmt(totalLeft)} restant`;
+
+      productList.innerHTML = rows.map(p => `
+        <div class="item">
+          ${p.photo ? `<img class="thumb" src="${p.photo}" alt="${p.name}" />` : `<div class="thumb"></div>`}
+          <div>
+            <div><strong>${p.name}</strong></div>
+            <div class="sub">Prix: ${fmt(p.price)} • Départ: ${p.initialQty} pièces</div>
+          </div>
+        </div>
+      `).join("") || `<div class="sub">Aucun produit ajouté.</div>`;
+
+      sProduct.innerHTML = rows.map(p => `<option value="${p.id}">${p.name} (reste ${p.left})</option>`).join("");
+      receiptBox.textContent = db.lastReceipt;
+
+      saleList.innerHTML = db.sales.map(s => `
+        <div class="item">
+          <div>
+            <div><strong>${s.productName}</strong> × ${s.qty} — <strong>${fmt(s.paid)}</strong></div>
+            <div class="sub">Acheteur: ${s.buyer} • Livraison: ${s.area} • ${s.date}</div>
+          </div>
+        </div>
+      `).join("") || `<div class="sub">Aucune vente enregistrée.</div>`;
+
+      remainingList.innerHTML = rows.map(p => `
+        <div class="item">
+          ${p.photo ? `<img class="thumb" src="${p.photo}" alt="${p.name}" />` : `<div class="thumb"></div>`}
+          <div>
+            <div><strong>${p.name}</strong> — reste <strong>${p.left}</strong> pièces</div>
+            <div class="sub">Départ: ${p.initialQty} • Vendu: ${p.sold} • Prix: ${fmt(p.price)}</div>
+          </div>
+        </div>
+      `).join("") || `<div class="sub">Aucun produit à calculer.</div>`;
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    }
+    render();
+  </script>
+</body>
+</html>
