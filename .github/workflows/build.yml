@@ -1,0 +1,43 @@
+name: Build Android APK (Ma Boutique)
+on:
+  push:
+    branches: ["main"]
+    paths-ignore: [".github/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with: {distribution: "temurin", java-version: "17"}
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+      - name: Initialize TWA project
+        run: |
+          mkdir -p twa && cd twa
+          bubblewrap init --manifest=https://aplhabellasow-spec.github.io/sowea_shop/manifest.json --yes
+      - name: Generate keystore and build APK
+        env: {KEYSTORE_PASS: "sowea_shop_key_2026", KEY_ALIAS: "sowea_shop"}
+        run: |
+          cd twa
+          keytool -genkeypair -v -keystore ./keystore.jks -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASS" -keypass "$KEYSTORE_PASS" -dname "CN=Ma Boutique,OU=Shop,O=Sowea,L=Conakry,S=Conakry,C=GN"
+          sed -i "s|keystorePath:.*|keystorePath: './keystore.jks'|g" twa-manifest.json
+          sed -i "s|alias:.*|alias: '$KEY_ALIAS'|g" twa-manifest.json
+          yes "$KEYSTORE_PASS" | bubblewrap build
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with: {name: ma-boutique-apk, path: twa/app-release-signed.apk}
+      - name: Publish APK in GitHub Release (on push main)
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with: {tag_name: "apk-${{ github.run_number }}", name: "Ma Boutique APK #${{ github.run_number }}", files: twa/app-release-signed.apk}
